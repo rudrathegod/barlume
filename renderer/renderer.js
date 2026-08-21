@@ -296,7 +296,82 @@
     $('#s-status').textContent = statusText();
     $('#s-version').textContent = 'barlume v' + version;
     document.querySelectorAll('#pos-grid button').forEach((b) => b.classList.toggle('on', b.dataset.pos === (settings.windowPosition || 'top-center')));
+    const broker = settings.broker || {};
+    $('#alpaca-key').value = broker.alpacaKeyId || '';
+    $('#alpaca-secret').value = broker.alpacaSecret || '';
+    $('#alpaca-paper').checked = broker.paper !== false;
+    refreshStrategies();
+    renderTradeLog(tradeLogCache);
   }
+
+  // ---- settings: auto-trade rules -----------------------------------------
+  // Deterministic only — the rule is whatever the user filled into this form.
+  // Nothing here lets the AI choose what to trade; see main.js runStrategies.
+  function describeStrategy(s) {
+    const pos = s.state && s.state.inPosition
+      ? ` <span class="strat-state">— in position @ ~${Number(s.state.entryPrice).toFixed(2)}</span>`
+      : '';
+    return `${s.qty}x ${s.symbol} (${s.timeframe}): buy when ${s.entryIndicator}(${s.entryPeriod}) ${s.entryOperator} ${s.entryValue}, TP ${s.takeProfitPct}% / SL ${s.stopLossPct}%${pos}`;
+  }
+  function renderStrategies(list) {
+    const box = $('#strat-list');
+    box.innerHTML = '';
+    if (!list || !list.length) {
+      box.innerHTML = '<div class="strat-row"><span class="strat-desc">No rules yet — add one above.</span></div>';
+      return;
+    }
+    list.forEach((s) => {
+      const row = document.createElement('div');
+      row.className = 'strat-row';
+      const desc = document.createElement('span');
+      desc.className = 'strat-desc';
+      desc.innerHTML = describeStrategy(s);
+      const toggle = document.createElement('button');
+      toggle.className = 'strat-btn' + (s.enabled ? ' on' : '');
+      toggle.textContent = s.enabled ? 'On' : 'Off';
+      toggle.addEventListener('click', async () => renderStrategies(await barlume.strategyToggle(s.id)));
+      const del = document.createElement('button');
+      del.className = 'strat-btn danger';
+      del.textContent = 'Delete';
+      del.addEventListener('click', async () => renderStrategies(await barlume.strategyDelete(s.id)));
+      row.append(desc, toggle, del);
+      box.appendChild(row);
+    });
+  }
+  async function refreshStrategies() { renderStrategies(await barlume.strategyList()); }
+  $('#strat-add').addEventListener('click', async () => {
+    const symbol = $('#strat-symbol').value.trim().toUpperCase();
+    if (!symbol) { $('#strat-symbol').focus(); return; }
+    const fields = {
+      symbol,
+      qty: $('#strat-qty').value,
+      timeframe: $('#strat-timeframe').value,
+      entryIndicator: $('#strat-indicator').value,
+      entryPeriod: $('#strat-period').value,
+      entryOperator: $('#strat-operator').value,
+      entryValue: $('#strat-value').value,
+      takeProfitPct: $('#strat-tp').value,
+      stopLossPct: $('#strat-sl').value,
+      enabled: false
+    };
+    renderStrategies(await barlume.strategySave(fields));
+    $('#strat-symbol').value = '';
+  });
+
+  function renderTradeLog(entries) {
+    const box = $('#trade-log');
+    if (!entries || !entries.length) { box.innerHTML = '<div class="empty">No trades yet.</div>'; return; }
+    box.innerHTML = entries.map((e) =>
+      '<div>' + new Date(e.ts).toLocaleTimeString() + ' — ' + esc(e.text) + '</div>'
+    ).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+  let tradeLogCache = [];
+  barlume.tradeLogGet().then((entries) => { tradeLogCache = entries; if (!scrim.classList.contains('hidden')) renderTradeLog(tradeLogCache); });
+  barlume.on('trade:log', (entry) => {
+    tradeLogCache = [...tradeLogCache, entry].slice(-200);
+    if (!scrim.classList.contains('hidden')) renderTradeLog(tradeLogCache);
+  });
 
   // ---- settings: tabs -----------------------------------------------------
   document.querySelectorAll('.s-tab').forEach((tab) => {
@@ -448,6 +523,10 @@
     settings.apiKeys.anthropic = $('#key-anthropic').value.trim();
     settings.apiKeys.gemini = $('#key-gemini').value.trim();
     settings.watchIntervalSec = Math.max(5, Number($('#watch-interval').value) || 20);
+    settings.broker = settings.broker || {};
+    settings.broker.alpacaKeyId = $('#alpaca-key').value.trim();
+    settings.broker.alpacaSecret = $('#alpaca-secret').value.trim();
+    settings.broker.paper = $('#alpaca-paper').checked;
     syncCurrentModelFields();
     await barlume.settingsSet(settings);
   }

@@ -29,7 +29,12 @@ const DEFAULTS = {
     openai: { fast: 'gpt-4o-mini', smart: 'gpt-4o' },
     anthropic: { fast: 'claude-sonnet-5', smart: 'claude-sonnet-5' },
     gemini: { fast: 'gemini-flash-latest', smart: 'gemini-pro-latest' }
-  }
+  },
+  // Rule-based auto-trading: customer-authored rules only, no LLM in this
+  // loop. paper defaults true — live trading is opt-out, never opt-in.
+  broker: { alpacaKeyId: '', alpacaSecret: '', paper: true },
+  strategies: [],
+  strategyPollSec: 60
 };
 
 // Model ids the provider has retired. A saved value beats DEFAULTS in the merge

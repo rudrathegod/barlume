@@ -18,8 +18,13 @@ contextBridge.exposeInMainWorld('barlume', {
   setIgnoreMouse: (v) => ipcRenderer.send('mouse:ignore', v),
   openPane: (url) => ipcRenderer.send('open-pane', url),
   log: (msg) => ipcRenderer.send('log', msg),
+  strategyList: () => ipcRenderer.invoke('strategy:list'),
+  strategySave: (fields) => ipcRenderer.invoke('strategy:save', fields),
+  strategyDelete: (id) => ipcRenderer.invoke('strategy:delete', id),
+  strategyToggle: (id) => ipcRenderer.invoke('strategy:toggle', id),
+  tradeLogGet: () => ipcRenderer.invoke('tradeLog:get'),
   on: (channel, cb) => {
-    const allowed = ['capture:state', 'llm:start', 'llm:token', 'llm:done', 'llm:error', 'status', 'overlay:scroll', 'overlay:focus-input', 'overlay:panic', 'shortcuts:changed'];
+    const allowed = ['capture:state', 'llm:start', 'llm:token', 'llm:done', 'llm:error', 'status', 'overlay:scroll', 'overlay:focus-input', 'overlay:panic', 'shortcuts:changed', 'trade:log'];
     if (!allowed.includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => cb(data));
   }

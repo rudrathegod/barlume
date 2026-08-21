@@ -274,9 +274,19 @@ button:focus { outline: none; }
 .s-seg button.on { border-color: var(--accent); color: #fff; background: rgba(34,197,94,0.16); }
 .s-field { display: flex; align-items: center; gap: 10px; }
 .s-field span { width: 78px; color: var(--tx-mut); font-size: 12px; }
-.s-field input { flex: 1; padding: 8px 10px; border-radius: var(--r-8); border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.25); color: var(--tx-1); font-size: 13px; font-family: var(--font); outline: none; }
-.s-field input:focus { border-color: var(--accent); }
+.s-field input, .s-field select { flex: 1; padding: 8px 10px; border-radius: var(--r-8); border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.25); color: var(--tx-1); font-size: 13px; font-family: var(--font); outline: none; }
+.s-field input:focus, .s-field select:focus { border-color: var(--accent); }
 .s-status { color: var(--tx-mut); font-size: 12px; margin-top: 10px; min-height: 16px; }
+
+.strat-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.strat-row:last-child { border-bottom: none; }
+.strat-row .strat-desc { flex: 1; color: var(--tx-2); font-size: 12.5px; line-height: 1.4; }
+.strat-row .strat-desc .strat-state { color: var(--tx-mut); }
+.strat-btn { padding: 5px 9px; border-radius: var(--r-8); border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.25); color: var(--tx-1); font-size: 11px; cursor: pointer; transition: all 140ms ease; }
+.strat-btn.on { border-color: var(--accent); color: #86efac; background: rgba(34,197,94,0.16); }
+.strat-btn.danger { color: #f87171; }
+#trade-log { max-height: 140px; overflow-y: auto; font-family: var(--mono); font-size: 11.5px; color: var(--tx-mut); line-height: 1.6; }
+#trade-log .empty { color: var(--tx-mut); font-style: italic; }
 .s-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
 .s-toggle-row span { color: var(--tx-2); font-size: 13px; }
 .s-toggle-row input { flex: none; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }

@@ -30,6 +30,21 @@ It's designed to sit over your broker or TradingView tab during the trading day,
 
 ---
 
+## Auto-trade (Settings → Auto-trade)
+
+barlume can also place real orders on its own, on a timer — but only for rules **you** write, never for the AI's chart reads. In Settings → Auto-trade, you define a rule like *"buy 1 share of AAPL when RSI(14) < 30, take profit at +5%, stop loss at -2%"*; barlume evaluates that exact rule against real market data every `strategyPollSec` (default 60s) and executes it through your **Alpaca** account.
+
+**Why the LLM is never involved here:** a company that lets an AI decide what to buy/sell and executes it on a customer's behalf is doing discretionary trading for them — in the US that requires SEC/state **Investment Adviser registration** under the Investment Advisers Act of 1940, real compliance obligations, and fiduciary duty. A tool that mechanically runs a rule *you* wrote, on *your own* account, with *your own* API key, doesn't cross that line — you're trading your own account with a tool, the same as any spreadsheet-driven order you'd place by hand. That's the entire reason Auto-trade only accepts deterministic indicator/operator/threshold rules and will never accept "let the model decide."
+
+**Why Alpaca, not your broker's app:** Robinhood (and most retail broker apps) don't publish a real API for third-party software — the only way to automate them is reverse-engineered access using your actual login and MFA, which is against most brokers' Terms of Service and means handing a third-party app your real credentials. [Alpaca](https://alpaca.markets) has a genuine public trading API (a scoped key/secret, not your password), which is why it's what Auto-trade connects to.
+
+- **Paper trading is on by default.** Toggle it off in Settings only when you're ready to risk real money.
+- **Equities only, for now.** Options need contract (strike/expiry) selection, which is real added complexity that hasn't been built yet.
+- **Every fill is logged** in the Trade log at the bottom of the Auto-trade tab.
+- This is still not financial advice, and a rule that worked yesterday can lose money today — you are responsible for every rule you enable.
+
+---
+
 ## Install
 
 There are two ways to install barlume. **If you're not a developer, use Option A.**
@@ -136,18 +151,19 @@ Same shortcuts, with `Ctrl` instead of `⌘`. The first Scan or Watch prompts fo
 
 barlume is an [Electron](https://www.electronjs.org/) app, forked from [shadow](https://github.com/rudrathegod/shadow) (a meeting/coding overlay) and repointed at chart reading. Everything runs locally except the calls to your chosen AI provider — there's no microphone or system-audio capture at all, only the screen.
 
-- **`main.js`** — window creation, global shortcuts, screenshot capture, the Watch timer loop, the LLM feature runner, IPC.
+- **`main.js`** — window creation, global shortcuts, screenshot capture, the Watch timer loop, the LLM feature runner, the auto-trade strategy loop, IPC.
 - **`preload.js`** — the API surface between renderer and main, exposed as `window.barlume`.
 - **`renderer/`** — the glass panel UI (vanilla JS, no framework, no bundler).
-- **`src/`** — `llm.js` (OpenAI/Anthropic/Gemini behind one streaming interface, plus friendly error classification), `prompts.js` (the trading-analyst system prompts and per-mode context builders), `store.js` (JSON settings file), `screen.js` (screenshot capture via `desktopCapturer`).
+- **`src/`** — `llm.js` (OpenAI/Anthropic/Gemini behind one streaming interface, plus friendly error classification), `prompts.js` (the trading-analyst system prompts and per-mode context builders), `store.js` (JSON settings file), `screen.js` (screenshot capture via `desktopCapturer`), `broker.js` (Alpaca REST client), `strategy.js` (deterministic rule evaluation — no LLM), `indicators.js` (pure SMA/EMA/RSI).
 
-Every read — a manual Scan or a Watch tick — is a fresh screenshot plus your last few reads sent back to the model, so it doesn't contradict itself tick to tick. Responses **stream** into the panel word-by-word.
+Every chart read — a manual Scan or a Watch tick — is a fresh screenshot plus your last few reads sent back to the model, so it doesn't contradict itself tick to tick. Responses **stream** into the panel word-by-word. Auto-trade rules run on a **completely separate loop** that never touches the LLM — see the Auto-trade section above for why that separation is deliberate.
 
 ```
 main process ──┬─ overlay window (frameless, transparent, always-on-top, content-protected)
                ├─ screenshot capture (desktopCapturer)
-               ├─ Watch loop (re-scan on a timer while active)
-               └─ LLM streaming (OpenAI / Anthropic / Gemini) ── fed the last few reads for context
+               ├─ Watch loop (re-scan on a timer while active) ─┐
+               ├─ LLM streaming (OpenAI / Anthropic / Gemini) ──┘ fed the last few reads for context
+               └─ Auto-trade loop (independent timer) ── your rules ── Alpaca API ── never the LLM
 renderer ──────┴─ the glass UI + Settings + onboarding
 ```
 
@@ -171,6 +187,9 @@ Set Zoom's **Screen capture mode** to *"Advanced capture with window filtering"*
 
 **"barlume is damaged and can't be opened."**
 Run `xattr -cr /Applications/barlume.app` in Terminal once (see Install → Option A).
+
+**A rule is enabled but nothing trades.**
+Check Settings → Auto-trade has a valid Alpaca Key ID and Secret — the Trade log says so if it doesn't. Otherwise, the rule's condition simply hasn't been true yet since you enabled it (or there aren't enough bars for the indicator's period on a symbol that just started trading) — the Trade log only records fills and errors, not every silent check, so no entry yet doesn't mean it's broken.
 
 **Windows: "Windows protected your PC."**
 Click **More info** → **Run anyway**. This is SmartScreen flagging the app because it isn't code-signed (no paid certificate) — it happens once per build (see Install → Option A, Windows).

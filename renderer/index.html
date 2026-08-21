@@ -64,6 +64,7 @@
 
       <div class="s-tabs" id="s-tabs">
         <button class="s-tab on" data-tab="general">General</button>
+        <button class="s-tab" data-tab="trading">Auto-trade</button>
         <button class="s-tab" data-tab="position">Position</button>
         <button class="s-tab" data-tab="keys">Keys</button>
         <button class="s-tab" data-tab="about">About</button>
@@ -98,6 +99,67 @@
         </div>
 
         <div class="s-status" id="s-status"></div>
+      </div>
+
+      <div class="s-body s-panel hidden" id="s-panel-trading">
+        <div class="s-status" style="margin-bottom:12px;">
+          Rules you define here run on their own, on a timer, and place real orders through your Alpaca account —
+          <strong>barlume never decides what to trade; you write the rule, this just executes it.</strong>
+          Paper trading is on by default. Not financial advice; you are responsible for every trade placed.
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">Alpaca account <span class="s-hint">the broker with a real third-party trading API</span></label>
+        <div class="s-field"><span>Key ID</span><input id="alpaca-key" type="password" placeholder="PK..." autocomplete="off" /></div>
+        <div class="s-field"><span>Secret key</span><input id="alpaca-secret" type="password" placeholder="..." autocomplete="off" /></div>
+        <label class="s-toggle-row"><span>Paper trading (simulated, no real money)</span><input id="alpaca-paper" type="checkbox" /></label>
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">New rule <span class="s-hint">buy when the indicator crosses your threshold; auto-exit on target or stop</span></label>
+        <div class="s-field"><span>Symbol</span><input id="strat-symbol" type="text" placeholder="AAPL" autocomplete="off" /></div>
+        <div class="s-field"><span>Quantity (shares)</span><input id="strat-qty" type="number" min="1" value="1" /></div>
+        <div class="s-field"><span>Timeframe</span>
+          <select id="strat-timeframe">
+            <option value="1Min">1 min</option>
+            <option value="5Min" selected>5 min</option>
+            <option value="15Min">15 min</option>
+            <option value="1Hour">1 hour</option>
+            <option value="1Day">1 day</option>
+          </select>
+        </div>
+        <div class="s-field"><span>Buy when</span>
+          <select id="strat-indicator">
+            <option value="rsi" selected>RSI</option>
+            <option value="sma">SMA (price)</option>
+            <option value="ema">EMA (price)</option>
+            <option value="price">Price</option>
+          </select>
+        </div>
+        <div class="s-field"><span>Period</span><input id="strat-period" type="number" min="2" value="14" /></div>
+        <div class="s-field"><span>Operator</span>
+          <select id="strat-operator">
+            <option value="<" selected>&lt;</option>
+            <option value="<=">&le;</option>
+            <option value=">">&gt;</option>
+            <option value=">=">&ge;</option>
+          </select>
+        </div>
+        <div class="s-field"><span>Threshold</span><input id="strat-value" type="number" value="30" /></div>
+        <div class="s-field"><span>Take profit %</span><input id="strat-tp" type="number" min="0.1" step="0.5" value="5" /></div>
+        <div class="s-field"><span>Stop loss %</span><input id="strat-sl" type="number" min="0.1" step="0.5" value="2" /></div>
+        <button id="strat-add" class="s-quit" style="border-color:rgba(34,197,94,0.4);background:rgba(34,197,94,0.12);color:#86efac;">Add rule</button>
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">Active rules</label>
+        <div id="strat-list"></div>
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">Trade log</label>
+        <div id="trade-log"></div>
+        </div>
       </div>
 
       <div class="s-body s-panel hidden" id="s-panel-position">

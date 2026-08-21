@@ -4,6 +4,8 @@ const store = require('./src/store');
 const { captureScreenshot } = require('./src/screen');
 const { createLLM, isRateLimited, describeError } = require('./src/llm');
 const { MODES } = require('./src/prompts');
+const { client: brokerClient } = require('./src/broker');
+const { newStrategy, checkEntry, checkExit } = require('./src/strategy');
 
 // Disable Chromium GPU acceleration before app readiness to avoid spawning a
 // separate GPU helper process for this lightweight overlay.
@@ -244,6 +246,78 @@ async function runFeature(mode, userText) {
   }
 }
 
+// -------- rule-based auto-trading: customer-authored rules only, no LLM here --------
+// Every strategy is a deterministic condition the user configured in Settings
+// (indicator/operator/threshold). This loop evaluates it and, via the Alpaca
+// API, acts on it — the model never makes a trading decision in this path.
+// See CLAUDE.md and README for why that distinction is load-bearing, not
+// just an implementation detail.
+const tradeLog = []; // { ts, text }
+const TRADE_LOG_MAX = 200;
+function logTrade(text) {
+  const entry = { ts: Date.now(), text };
+  tradeLog.push(entry);
+  if (tradeLog.length > TRADE_LOG_MAX) tradeLog.shift();
+  send('trade:log', entry);
+}
+
+let strategyTimer = null;
+function startStrategyLoop() {
+  if (strategyTimer) return;
+  const tick = () => runStrategies().catch((e) => logTrade('Strategy loop error: ' + (e && e.message ? e.message : e)));
+  tick();
+  const intervalMs = Math.max(15, Number(store.getSettings().strategyPollSec) || 60) * 1000;
+  strategyTimer = setInterval(tick, intervalMs);
+}
+function stopStrategyLoop() {
+  if (strategyTimer) { clearInterval(strategyTimer); strategyTimer = null; }
+}
+
+async function runStrategies() {
+  const settings = store.getSettings();
+  const list = settings.strategies || [];
+  const enabled = list.filter((s) => s.enabled);
+  if (!enabled.length) return;
+  const broker = brokerClient(settings);
+  if (!broker.ready) {
+    logTrade('A strategy is enabled but no Alpaca API key is set in Settings — nothing will trade until one is added.');
+    return;
+  }
+  let changed = false;
+  for (const strat of enabled) {
+    try {
+      if (!strat.state.inPosition) {
+        const bars = await broker.getBars(strat.symbol, strat.timeframe, Math.max(50, strat.entryPeriod * 3));
+        if (checkEntry(strat, bars)) {
+          const order = await broker.placeOrder(strat.symbol, strat.qty, 'buy');
+          const quote = await broker.getLatestQuote(strat.symbol).catch(() => null);
+          const price = (quote && quote.mid) || bars[bars.length - 1].c;
+          strat.state = { inPosition: true, entryPrice: price, orderId: order.id };
+          changed = true;
+          logTrade(`BUY ${strat.qty} ${strat.symbol} @ ~${price.toFixed(2)} — ${strat.entryIndicator}(${strat.entryPeriod}) ${strat.entryOperator} ${strat.entryValue} triggered${broker.paper ? ' [paper]' : ''}`);
+        }
+      } else {
+        const quote = await broker.getLatestQuote(strat.symbol);
+        const price = quote && quote.mid;
+        if (!price) continue;
+        const { exit, reason, pct } = checkExit(strat, price);
+        if (exit) {
+          await broker.closePosition(strat.symbol);
+          logTrade(`SELL ${strat.qty} ${strat.symbol} @ ~${price.toFixed(2)} — ${reason}, ${pct.toFixed(2)}%${broker.paper ? ' [paper]' : ''}`);
+          strat.state = { inPosition: false, entryPrice: null, orderId: null };
+          changed = true;
+        }
+      }
+    } catch (e) {
+      logTrade(`${strat.symbol}: ${describeError(e, 'Alpaca')}`);
+    }
+  }
+  // strat objects here are the live store references (getSettings() returns the
+  // loaded singleton, not a copy), so the mutations above are already applied —
+  // this call just triggers the write to disk.
+  if (changed) store.setSettings({ strategies: list });
+}
+
 // -------- IPC --------
 ipcMain.handle('app:getVersion', () => app.getVersion());
 ipcMain.handle('settings:get', () => store.getSettings());
@@ -287,6 +361,30 @@ ipcMain.on('open-pane', (_e, url) => {
   shell.openExternal(url).catch(() => {});
 });
 ipcMain.on('log', (_e, msg) => console.log('[renderer]', msg));
+
+ipcMain.handle('strategy:list', () => store.getSettings().strategies || []);
+ipcMain.handle('strategy:save', (_e, fields) => {
+  const settings = store.getSettings();
+  const list = settings.strategies || [];
+  const idx = fields.id ? list.findIndex((s) => s.id === fields.id) : -1;
+  // Editing an existing rule keeps its live position state — only a brand new
+  // rule starts flat. Never let the renderer set state directly.
+  const prevState = idx >= 0 ? list[idx].state : undefined;
+  const strat = newStrategy({ ...fields, state: prevState });
+  if (idx >= 0) list[idx] = strat; else list.push(strat);
+  return store.setSettings({ strategies: list }).strategies;
+});
+ipcMain.handle('strategy:delete', (_e, id) => {
+  const list = (store.getSettings().strategies || []).filter((s) => s.id !== id);
+  return store.setSettings({ strategies: list }).strategies;
+});
+ipcMain.handle('strategy:toggle', (_e, id) => {
+  const list = store.getSettings().strategies || [];
+  const s = list.find((x) => x.id === id);
+  if (s) s.enabled = !s.enabled;
+  return store.setSettings({ strategies: list }).strategies;
+});
+ipcMain.handle('tradeLog:get', () => tradeLog);
 
 // -------- panic: collapse the panel down to the toolbar, and bring it back --------
 // The renderer owns the collapsed state (it's a CSS class), so main just pokes it
@@ -339,12 +437,13 @@ app.whenReady().then(() => {
 
   createWindow();
   registerShortcuts();
+  startStrategyLoop(); // no-ops each tick when no strategy is enabled
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
-app.on('will-quit', () => { globalShortcut.unregisterAll(); stopWatchLoop(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); stopWatchLoop(); stopStrategyLoop(); });
 
 app.on('window-all-closed', () => app.quit());

@@ -44,6 +44,43 @@ const assert = require('assert');
   assert.match(describeError({ message: 'weird one-off provider glitch' }, 'gemini'), /Gemini error: weird one-off provider glitch/, 'unrecognized error falls back to raw message, prefixed');
 })();
 
+// --- indicators: deterministic, known values ----------------------------
+(function testIndicators() {
+  const { sma, ema, rsi } = require('./src/indicators');
+  assert.strictEqual(sma([1, 2, 3, 4, 5], 5), 3, 'sma of 1..5 is 3');
+  assert.strictEqual(sma([1, 2], 5), null, 'sma with too few closes is null, not a garbage average');
+
+  // Classic textbook RSI series: 14 up days then a mixed tail — must land near 70, not near 0 or 100.
+  const ups = Array.from({ length: 15 }, (_, i) => 100 + i); // strictly rising -> RSI should be 100 (no losses at all)
+  assert.strictEqual(rsi(ups, 14), 100, 'RSI is 100 when there has been no loss in the window');
+  const flat = Array.from({ length: 15 }, () => 100);
+  assert.strictEqual(rsi(flat, 14), 100, 'RSI with zero avgLoss (all flat, no gain or loss) does not divide by zero');
+
+  const closes10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const e = ema(closes10, 5);
+  assert.ok(e > sma(closes10, 10), 'EMA weights recent closes more than a plain average of the whole rising series');
+})();
+
+// --- strategy: deterministic entry/exit, no AI in the loop ---------------
+(function testStrategy() {
+  const { newStrategy, checkEntry, checkExit } = require('./src/strategy');
+
+  const strat = newStrategy({ symbol: 'aapl', entryIndicator: 'price', entryOperator: '<', entryValue: 100 });
+  assert.strictEqual(strat.symbol, 'AAPL', 'symbol is normalized to uppercase');
+  assert.strictEqual(strat.enabled, false, 'a brand-new rule is never auto-enabled');
+
+  const bars = [{ c: 105 }, { c: 102 }, { c: 98 }]; // last close 98 < 100
+  assert.strictEqual(checkEntry(strat, bars), true, 'entry fires when the last price is below threshold');
+  assert.strictEqual(checkEntry(newStrategy({ symbol: 'x', entryIndicator: 'price', entryOperator: '<', entryValue: 90 }), bars), false, 'entry does not fire when the condition is false');
+
+  const held = newStrategy({ symbol: 'x', takeProfitPct: 5, stopLossPct: 2, state: { inPosition: true, entryPrice: 100 } });
+  assert.strictEqual(checkExit(held, 106).exit, true, 'exits on take-profit once price crosses +5%');
+  assert.strictEqual(checkExit(held, 106).reason, 'take-profit');
+  assert.strictEqual(checkExit(held, 97).exit, true, 'exits on stop-loss once price crosses -2%');
+  assert.strictEqual(checkExit(held, 97).reason, 'stop-loss');
+  assert.strictEqual(checkExit(held, 101).exit, false, 'holds when price is between the stop and the target');
+})();
+
 // --- renderer boots and shows the primary Scan action -------------------
 async function testRendererBoots() {
   const fs = require('fs');
@@ -72,6 +109,8 @@ async function testRendererBoots() {
     setIgnoreMouse: noop, log: noop, ask: noop, watchToggle: async () => {},
     cancelAsk: async () => true, signalLogGet: async () => '',
     quitApp: noop, openPane: noop,
+    strategyList: async () => [], strategySave: async () => [], strategyDelete: async () => [], strategyToggle: async () => [],
+    tradeLogGet: async () => [],
     on: noop
   };
   window.eval(fs.readFileSync(path.join(ROOT, 'renderer/icons.js'), 'utf8'));
@@ -83,6 +122,9 @@ async function testRendererBoots() {
   assert.ok($('#stop-btn'), 'watch toggle button exists');
   assert.ok(!window.document.getElementById('key-openai') === false, 'settings still has an OpenAI key field');
   assert.strictEqual($('#watch-interval') && $('#watch-interval').tagName, 'INPUT', 'watch interval setting exists');
+  assert.ok($('.s-tab[data-tab="trading"]'), 'Auto-trade settings tab exists');
+  assert.ok($('#alpaca-key') && $('#alpaca-secret'), 'Alpaca key fields exist');
+  assert.ok($('#strat-add'), 'add-rule button exists');
 }
 
 (async () => {

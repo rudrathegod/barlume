@@ -1,6 +1,6 @@
 {
   "name": "barlume",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source macOS invisible AI overlay that watches a candlestick chart on your screen and reads it like a day trader — LONG/SHORT/HOLD with entry, stop, and target. Not financial advice.",
   "license": "UNLICENSED",
   "author": "barlume",

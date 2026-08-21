@@ -1,0 +1,90 @@
+// Simple JSON-file settings store (avoids native modules so `npm install` stays clean).
+const fs = require('fs');
+const path = require('path');
+const { app } = require('electron');
+
+// Resolved lazily so this module can be required (and its pure helpers tested)
+// outside a running Electron app.
+const file = () => path.join(app.getPath('userData'), 'barlume-data.json');
+
+// Electron accelerator strings. An empty value means intentionally unbound.
+const DEFAULT_SHORTCUTS = {
+  panic: 'CommandOrControl+\\',
+  scan: 'CommandOrControl+Return',
+  toggleWatch: 'CommandOrControl+G',
+  scrollDown: 'CommandOrControl+Down',
+  scrollUp: 'CommandOrControl+Up',
+  focusInput: 'CommandOrControl+K',
+  quit: 'CommandOrControl+Shift+X'
+};
+
+const DEFAULTS = {
+  provider: 'anthropic',
+  smart: true,
+  watchIntervalSec: 20,
+  windowPosition: 'top-center',
+  shortcuts: { ...DEFAULT_SHORTCUTS },
+  apiKeys: { openai: '', anthropic: '', gemini: '' },
+  models: {
+    openai: { fast: 'gpt-4o-mini', smart: 'gpt-4o' },
+    anthropic: { fast: 'claude-sonnet-5', smart: 'claude-sonnet-5' },
+    gemini: { fast: 'gemini-flash-latest', smart: 'gemini-pro-latest' }
+  }
+};
+
+// Model ids the provider has retired. A saved value beats DEFAULTS in the merge
+// below, so anyone who opened Settings before the defaults moved on keeps 404ing
+// forever. Drop them on load so a defaults bump actually reaches existing installs.
+const RETIRED_MODELS = new Set([
+  'gemini-1.5-flash', 'gemini-1.5-pro',
+  'gemini-2.5-flash', 'gemini-2.5-pro'
+]);
+
+// The whole Claude 3.x family (claude-3-*, which covers 3-5 and 3-7) is
+// superseded. A prefix test rather than an exact-id list, so dated variants
+// like claude-3-5-haiku-20241022 are caught without maintaining every suffix.
+const isRetiredModel = (id) => RETIRED_MODELS.has(id) || /^claude-3[-.]/.test(id || '');
+
+function dropRetiredModels(d) {
+  for (const [provider, tiers] of Object.entries(d.models || {})) {
+    for (const tier of Object.keys(tiers || {})) {
+      if (isRetiredModel(tiers[tier])) tiers[tier] = (DEFAULTS.models[provider] || {})[tier] || '';
+    }
+  }
+  return d;
+}
+
+let data = null;
+
+function deepMerge(base, over) {
+  const out = Array.isArray(base) ? base.slice() : { ...base };
+  for (const k of Object.keys(over || {})) {
+    if (k === '__proto__' || k === 'constructor') continue; // JSON.parse makes these own keys
+    if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && typeof base[k] === 'object') {
+      out[k] = deepMerge(base[k], over[k]);
+    } else {
+      out[k] = over[k];
+    }
+  }
+  return out;
+}
+
+function load() {
+  if (data) return data;
+  try { data = deepMerge(DEFAULTS, JSON.parse(fs.readFileSync(file(), 'utf8'))); }
+  catch { data = deepMerge(DEFAULTS, {}); }
+  dropRetiredModels(data);
+  return data;
+}
+function save() { try { fs.writeFileSync(file(), JSON.stringify(data, null, 2)); } catch (e) { /* ignore */ } }
+
+module.exports = {
+  getSettings() { return load(); },
+  setSettings(patch) { load(); data = deepMerge(data, patch || {}); save(); return data; },
+  defaultShortcuts() { return { ...DEFAULT_SHORTCUTS }; },
+  // exported for test.js
+  _deepMerge: deepMerge,
+  _dropRetiredModels: dropRetiredModels,
+  _DEFAULTS: DEFAULTS,
+  _DEFAULT_SHORTCUTS: DEFAULT_SHORTCUTS
+};

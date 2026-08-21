@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;" />
+  <title>barlume</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top-center floating pill toolbar (drag handle) -->
+    <div id="toolbar">
+      <button class="tb-logo" id="logo-btn" aria-label="barlume"></button>
+      <div class="tb-divider"></div>
+      <button class="tb-hide" id="hide-btn"><span class="chev"></span><span>Hide</span></button>
+      <div class="tb-divider"></div>
+      <button class="tb-stop" id="stop-btn" aria-label="Start / stop watching"></button>
+      <span id="toolbar-status" data-state="ready"><span class="toolbar-status-dot"></span><span id="toolbar-status-text">Ready</span></span>
+      <div class="tb-divider"></div>
+      <button class="tb-panic" id="panic-btn" aria-label="Panic — collapse barlume"></button>
+    </div>
+
+    <!-- Main assistant panel -->
+    <div id="panel-wrap">
+      <span id="live-dot" class="off"></span>
+      <div id="panel" class="glass no-drag">
+        <div id="messages"></div>
+
+        <div id="action-row">
+          <button class="act act-primary" data-mode="scan"><span class="ic"></span><span class="act-label">Scan chart</span></button>
+        </div>
+        <div id="request-state" class="request-state" aria-live="polite"></div>
+
+        <div id="composer">
+          <div id="input-area">
+            <div id="placeholder">Ask about the chart, or <span class="keycap">⌘</span><span class="keycap">⏎</span> to scan</div>
+            <textarea id="input" rows="1" spellcheck="false"></textarea>
+          </div>
+        <div id="composer-bottom">
+            <button id="smart-toggle" class="smart-pill"><span class="ic"></span><span>Smart</span></button>
+            <button id="more-btn" class="more-btn" aria-label="Settings"></button>
+            <div class="spacer"></div>
+            <button id="send-btn" aria-label="Send"></button>
+          </div>
+        </div>
+        <div id="answer-tools" class="answer-tools" aria-label="Answer controls">
+          <button id="copy-answer" aria-label="Copy answer"></button>
+          <button id="regenerate-answer" aria-label="Regenerate answer"></button>
+          <button id="stop-answer" aria-label="Stop response"></button>
+          <button id="clear-answer" aria-label="Clear answer"></button>
+          <span id="answer-tool-status" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings-scrim" class="hidden">
+    <div id="settings" class="glass">
+      <div class="s-head">
+        <div class="s-title">Settings</div>
+        <button id="s-close" class="s-close">Done</button>
+      </div>
+
+      <div class="s-tabs" id="s-tabs">
+        <button class="s-tab on" data-tab="general">General</button>
+        <button class="s-tab" data-tab="position">Position</button>
+        <button class="s-tab" data-tab="keys">Keys</button>
+        <button class="s-tab" data-tab="about">About</button>
+      </div>
+
+      <div class="s-body s-panel" id="s-panel-general">
+        <div class="s-section">
+        <label class="s-label">Analysis <span class="s-hint">screenshots, chart reads, questions</span></label>
+        <div class="s-seg" id="provider-seg">
+          <button data-provider="openai">OpenAI</button>
+          <button data-provider="anthropic">Anthropic</button>
+          <button data-provider="gemini">Gemini</button>
+        </div>
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">API keys <span class="s-hint">stored locally in barlume-data.json</span></label>
+        <div class="s-field"><span>OpenAI</span><input id="key-openai" type="password" placeholder="sk-..." autocomplete="off" /></div>
+        <div class="s-field"><span>Anthropic</span><input id="key-anthropic" type="password" placeholder="sk-ant-..." autocomplete="off" /></div>
+        <div class="s-field"><span>Gemini</span><input id="key-gemini" type="password" placeholder="AIza..." autocomplete="off" /></div>
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">Models <span class="s-hint">fast = Smart off · smart = Smart on</span></label>
+        <div class="s-field"><span>Fast</span><input id="model-fast" type="text" autocomplete="off" /></div>
+        <div class="s-field"><span>Smart</span><input id="model-smart" type="text" autocomplete="off" /></div>
+        </div>
+
+        <div class="s-section">
+        <label class="s-label">Watching <span class="s-hint">the ▢ toolbar button — auto-reads the chart on a timer</span></label>
+        <div class="s-field"><span>Interval (seconds)</span><input id="watch-interval" type="number" min="5" step="5" autocomplete="off" /></div>
+        </div>
+
+        <div class="s-status" id="s-status"></div>
+      </div>
+
+      <div class="s-body s-panel hidden" id="s-panel-position">
+        <label class="s-label">Screen position <span class="s-hint">where barlume docks on your screen</span></label>
+        <div class="s-pos-grid" id="pos-grid">
+          <button data-pos="top-left" aria-label="Top left"></button>
+          <button data-pos="top-center" aria-label="Top center"></button>
+          <button data-pos="top-right" aria-label="Top right"></button>
+          <button data-pos="center" aria-label="Center"></button>
+          <button data-pos="bottom-left" aria-label="Bottom left"></button>
+          <button data-pos="bottom-center" aria-label="Bottom center"></button>
+          <button data-pos="bottom-right" aria-label="Bottom right"></button>
+        </div>
+      </div>
+
+      <div class="s-body s-panel hidden" id="s-panel-keys">
+        <label class="s-label">Shortcuts <span class="s-hint">click one, then press the new keys</span></label>
+        <div id="keys-list"></div>
+        <div class="s-status" id="keys-status"></div>
+        <button id="keys-reset" class="s-quit">Reset to defaults</button>
+      </div>
+
+      <div class="s-body s-panel hidden" id="s-panel-about">
+        <label class="s-label">Version</label>
+        <div class="s-status" id="s-version"></div>
+        <div class="s-status" style="margin-bottom:10px;">barlume analyzes chart screenshots with an LLM and is not financial advice. It can misread charts — verify before trading.</div>
+        <button id="quit-btn" class="s-quit">Quit barlume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-run tutorial / walkthrough -->
+  <div id="onboard-scrim" class="hidden">
+    <div id="onboard" class="glass">
+      <div class="ob-dots" id="ob-dots"></div>
+      <div class="ob-icon" id="ob-icon"></div>
+      <div class="ob-title" id="ob-title"></div>
+      <div class="ob-body" id="ob-body"></div>
+      <div class="ob-buttons" id="ob-buttons"></div>
+      <div class="ob-actions">
+        <button id="ob-skip" class="ob-ghost">Skip</button>
+        <div class="spacer"></div>
+        <button id="ob-back" class="ob-ghost">Back</button>
+        <button id="ob-next" class="ob-primary">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

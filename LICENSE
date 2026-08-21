@@ -1,0 +1,33 @@
+Copyright (c) 2026 rudrathegod. All Rights Reserved.
+
+This software and associated documentation files (the "Software") are the
+proprietary property of the copyright holder. No license, express or
+implied, is granted to any person to use, copy, modify, merge, publish,
+distribute, sublicense, sell, rebrand, or otherwise deal in the Software,
+in whole or in part, without prior written permission from the copyright
+holder.
+
+Specifically, and without limitation, no one may:
+  - download or redistribute the Software or any derivative of it;
+  - modify the Software and distribute the modified version;
+  - rename, rebrand, or repackage the Software (or any derivative) under
+    a different name or identity; or
+  - offer the Software or any derivative as their own product, whether
+    for free or for commercial gain.
+
+Viewing the source code in this repository does not grant any of the
+above rights. Any use outside of what the copyright holder has expressly
+authorized in writing is prohibited.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+Note: versions of this Software publicly released prior to this license
+change were distributed under the GNU General Public License v3.0 (or
+later). That license was irrevocable for copies already obtained under
+it; this change applies only to this and all future versions.

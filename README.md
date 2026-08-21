@@ -2,28 +2,28 @@
 
 # barlume
 
-**An invisible AI copilot that watches a candlestick chart on your screen and reads it like a day trader.**
+**An open-source AI copilot that floats over your screen, watches a candlestick chart, and reads it like a day trader — while staying hidden from screen shares.**
 
-Bring your own AI key (OpenAI · Anthropic · Google Gemini). Forked from [shadow](https://github.com/rudrathegod/shadow), the meeting/coding overlay, and repointed at chart reading instead of conversations.
+Bring your own AI key (OpenAI · Anthropic · Google Gemini).
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Read this first.** barlume is not a licensed financial advisor, and nothing it outputs is financial advice — it's a vision model pattern-matching on a screenshot, and it will misread charts. You are responsible for every trade you place. Never risk money you can't afford to lose. It also tries to stay out of screen recordings/shares (see below), which is **best-effort, not guaranteed** — don't rely on it for anything where being seen has legal or contractual consequences.
+> **Please read this first.** barlume is not a licensed financial advisor, and nothing it outputs is financial advice — it's a vision model pattern-matching on a chart screenshot, and it **will** misread charts sometimes. You are responsible for every trade you place; never risk money you can't afford to lose. Separately, barlume tries to stay out of screen recordings/shares, but this is **best-effort, not guaranteed** — on macOS 15.4+ Apple can let modern capture tools see it anyway, and a phone camera always can. **You are responsible for how you use it.**
 
 ---
 
 ## What it does
 
-barlume floats a small glass panel on top of everything. It captures your **screen** and sends it to a vision-capable AI model, which reads the candlestick chart like a discretionary day trader would: trend, structure, support/resistance, candle patterns, momentum, and any indicators drawn on screen (EMA/VWAP/RSI/MACD/Bollinger).
+barlume floats a small glass panel on top of everything. It captures your **screen**, sends it to a vision-capable AI model, and reads the candlestick chart like a discretionary day trader would: trend, structure, support/resistance, candle patterns, momentum, and any indicators drawn on screen (EMA/VWAP/RSI/MACD/Bollinger).
 
-| Feature | How to trigger | What it does |
+| Feature | How to trigger | What it uses |
 |---|---|---|
-| **Scan chart** | `⌘` `↵` or the *Scan chart* button | one read of whatever's on screen right now: LONG/SHORT/HOLD/WAIT + entry/stop/target |
-| **Watch** | `⌘` `G` or the ▢ toolbar button | re-reads the chart on a timer (default 20s, configurable in Settings) so the call stays current as price moves, without repeating itself when nothing's changed |
-| **Ask anything** | type + `↵` | free-form question, grounded in the chart + your recent reads |
+| **Scan chart** | `⌘` `↵` or the *Scan chart* button | your screen right now — one read: LONG/SHORT/HOLD/WAIT + entry/stop/target |
+| **Watch** | `⌘` `G` or the `▢` toolbar button | re-reads the chart on a timer (default 20s, configurable) so the call stays current, without repeating itself when nothing's changed |
+| **Ask anything** | type + `↵` | your screen + your recent reads |
 | **Smart** toggle | pill in the box | switches to a smarter (slower) model |
 
 It's designed to sit over your broker or TradingView tab during the trading day, and to be **invisible in screen shares** so it stays your private assistant.
@@ -32,92 +32,166 @@ It's designed to sit over your broker or TradingView tab during the trading day,
 
 ## Install
 
-### Option A — Install the built app (no terminal needed after this)
+There are two ways to install barlume. **If you're not a developer, use Option A.**
 
-1. `npm install && npm run dist` builds **`dist/barlume-mac.zip`** — a universal (Intel + Apple Silicon) build.
+### Option A — Download the app (easiest)
+
+**macOS:**
+1. Go to the [**Releases**](../../releases) page and download **`barlume-mac.zip`**.
 2. Double-click the zip to unzip it. You'll get **`barlume.app`**.
 3. Drag **`barlume.app`** into your **Applications** folder.
-4. **First open (important):** barlume is ad-hoc signed, not signed with a paid Apple certificate, so macOS refuses to open it normally the first time:
+4. **First open (important):** because barlume is a free app without a paid Apple certificate, macOS will refuse to open it normally the first time. Do this once:
    - **Right-click** `barlume.app` → **Open** → click **Open** in the dialog.
-   - If macOS instead says **"barlume is damaged and can't be opened,"** open **Terminal** and run:
+   - If macOS instead says **"barlume is damaged and can't be opened,"** open the **Terminal** app and paste this line, then press Return:
      ```bash
      xattr -cr /Applications/barlume.app
      ```
-     Then double-click `barlume.app` again. (This just tells macOS "yes, I trust this app I built." It's safe.)
+     Then double-click barlume.app again. (This just tells macOS "yes, I trust this app I downloaded." It's safe.)
 
-After that, barlume opens normally from Spotlight/Launchpad like any other app.
+After that, barlume opens normally forever.
 
-> **Rebuilding resets permissions.** macOS ties the Screen Recording grant to the exact signed build. If you rebuild and reinstall (`npm run dist` again, drag the new `barlume.app` over the old one), you'll need to re-grant Screen Recording once.
+**Windows:**
+1. Go to the [**Releases**](../../releases) page and download **`barlume-win.zip`**.
+2. Right-click the zip → **Extract All...** to unzip it. You'll get a `barlume-win-unpacked` folder with `barlume.exe` inside.
+3. Move that folder wherever you want to keep the app (e.g. `C:\Program Files\barlume`), then run **`barlume.exe`**.
+4. **First open:** Windows Defender SmartScreen will likely say *"Windows protected your PC"* because the app isn't code-signed. Click **More info** → **Run anyway**. (This just means no paid certificate was used — the app itself is open source, see the code yourself.)
+
+After that, barlume opens normally forever. No installer, no admin rights needed — it's a portable app.
 
 ### Option B — Run from source (developers)
 
+You need [Node.js](https://nodejs.org) 18+ installed. No Xcode required.
+
 ```bash
-git clone <this-repo>
+git clone https://github.com/rudrathegod/barlume.git
 cd barlume
 npm install
 npm start
 ```
 
-`npm run pack` builds an unpackaged `.app` into `dist/mac-arm64/` (fast, for local testing); `npm run dist` builds the distributable universal zip described above; `npm run dist:win` builds a Windows zip.
+To build your own app:
+```bash
+npm run pack          # creates dist/mac-arm64/barlume.app (on macOS)
+npm run dist           # creates dist/barlume-mac.zip (universal, mac)
+npm run dist:win      # creates dist/barlume-win.zip (on Windows, or via CI)
+```
+> Note: the packaged mac app is **ad-hoc signed** (no paid Apple certificate). macOS ties permission grants to the exact build, so **rebuilding resets the Screen Recording permission** — you'll grant it again. For everyday use, build once and keep it. The Windows build is unsigned too, so each rebuild re-triggers the SmartScreen warning.
+
+---
 
 ## First launch — the 1-minute setup
 
-### Step 1 — Grant Screen Recording permission (macOS)
-The first time barlume tries to capture your screen, macOS prompts for **Screen Recording** access. Grant it to barlume, then fully quit and reopen the app — macOS doesn't apply a freshly-granted permission to an already-running process.
+When barlume opens the first time, a **built-in tutorial** walks you through everything below. You can reopen it anytime by clicking the **barlume logo** (top-left of the pill). Here's the same thing in writing.
 
-### Step 2 — Add your AI key
-Click the **⋯** (more) button → paste an API key for OpenAI, Anthropic, or Google Gemini. All three read images, which is what chart analysis needs. Pick **Smart** for the more capable (slower) tier, or leave it off for faster/cheaper reads.
+### Step 1 — Grant permissions
 
-### Step 3 — The Zoom setting (only if you screen-share)
-barlume is hidden from most screen shares automatically. **Zoom needs one setting:** Zoom → Settings → Share Screen → Advanced → Screen capture mode → **"Advanced capture with window filtering."** Avoid "without window filtering" — that mode reveals barlume.
+**macOS:** barlume can't read a chart until macOS lets it see your screen. When you first Scan or Watch, macOS will prompt you — click **Allow**. If a prompt doesn't appear, add barlume manually:
+
+- **Screen Recording:** System Settings → **Privacy & Security** → **Screen Recording** → turn on **barlume**. macOS may ask you to **quit & reopen** barlume — let it.
+
+**Windows:** the first time you use a feature, a **"Share your screen or window"** picker will appear — choose the screen or window with your chart and click **Allow/Share**. There's no manual settings toggle to hunt down.
+
+### Step 2 — Add your AI key (bring your own)
+
+barlume uses **your own** API key, so it's free to run (you only pay your AI provider for what you use). Click the **`⋯`** button in the input box (or press `⌘` `,`) to open **Settings**, pick a provider, and paste your key:
+
+| Provider | Get a key | Notes |
+|---|---|---|
+| **OpenAI** | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | Needs a vision-capable model (e.g. `gpt-4o`, `gpt-4o-mini`) — the defaults already are. |
+| **Anthropic (Claude)** | [console.anthropic.com](https://console.anthropic.com) | Claude models read images natively — the default works out of the box. |
+| **Google Gemini** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Also reads images natively. |
+
+Your key is stored **only on your computer** (in `barlume-data.json`) and is sent **only** to that provider. barlume has no server and collects nothing. If a key is missing, invalid, or the model name is wrong, barlume tells you exactly what's wrong (e.g. *"Invalid Anthropic API key — check it in Settings"*) instead of a raw error.
+
+### Step 3 — The Zoom setting (only needed for Zoom)
+
+barlume is hidden from most screen-share tools automatically — **Google Meet, Microsoft Teams, and QuickTime need nothing.** **Zoom** has a specific setting that decides whether it respects barlume's "don't capture me" flag:
+
+> **Zoom → Settings → Share Screen → Advanced → Screen capture mode → choose "Advanced capture with window filtering."**
+
+**Why:** the *"...with window filtering"* modes tell Zoom to leave out windows that mark themselves as private — which is exactly what barlume does. The **"Advanced capture without window filtering"** mode grabs the raw screen and **will show barlume**, so avoid it.
 
 ---
 
 ## How to use it
 
-Default shortcuts (all rebindable in Settings → Keys):
+- **`⌘` `↵` — Scan chart.** Reads whatever candlestick chart is on screen right now and gives a LONG/SHORT/HOLD/WAIT call with entry, stop, and target.
+- **`⌘` `G` — Start/stop Watch.** Re-scans the chart on a timer (interval set in Settings) so the call stays current as price moves, without repeating a full explanation when nothing's meaningfully changed.
+- **`⌘` `\` — Panic.** Collapses barlume instantly down to just the top bar if someone walks over. Press again to bring it back.
+- **`⌘` `↓` / `⌘` `↑` — Scroll the feed** down / up without clicking it.
+- **`⌘` `K` — Focus the input box** to ask a free-form question about the chart.
+- **The `▢` button** (top bar) — same as `⌘` `G`: start/stop Watch. The green dot means it's live.
+- **Smart** — flip it on for a smarter, more thorough model; off for fast and cheap.
+- **Hide** collapses the panel to just the top bar. Drag barlume around by the **top pill**. Quit with `⌘` `⇧` `X`.
 
-| Key | Action |
-|---|---|
-| `⌘` `↵` | Scan the chart on screen right now |
-| `⌘` `G` | Start / stop watching (auto re-scan on a timer) |
-| `⌘` `\` | Panic — collapse barlume to just the toolbar; press again to bring it back |
-| `⌘` `↑` / `⌘` `↓` | Scroll the feed |
-| `⌘` `K` | Focus the input box to ask a question |
-| `⌘` `,` | Open Settings |
-| `⌘` `⇧` `X` | Quit |
+The panel is see-through and click-through — the empty space around it never blocks the app behind it.
 
 ### On Windows
-Same shortcuts with `Ctrl` instead of `⌘`. The first scan prompts for screen-share access — click Allow.
+
+Same shortcuts, with `Ctrl` instead of `⌘`. The first Scan or Watch prompts for screen-share access — click **Allow**.
 
 ---
 
 ## How it works (under the hood)
 
-Electron, three pieces:
+barlume is an [Electron](https://www.electronjs.org/) app, forked from [shadow](https://github.com/rudrathegod/shadow) (a meeting/coding overlay) and repointed at chart reading. Everything runs locally except the calls to your chosen AI provider — there's no microphone or system-audio capture at all, only the screen.
 
-- **`main.js`** — window creation, global shortcuts, screenshot capture, the LLM feature runner, IPC.
+- **`main.js`** — window creation, global shortcuts, screenshot capture, the Watch timer loop, the LLM feature runner, IPC.
 - **`preload.js`** — the API surface between renderer and main, exposed as `window.barlume`.
 - **`renderer/`** — the glass panel UI (vanilla JS, no framework, no bundler).
-- **`src/`** — `llm.js` (OpenAI/Anthropic/Gemini behind one streaming interface), `prompts.js` (the trading-analyst system prompts and per-mode context builders), `store.js` (JSON settings file), `screen.js` (screenshot capture).
+- **`src/`** — `llm.js` (OpenAI/Anthropic/Gemini behind one streaming interface, plus friendly error classification), `prompts.js` (the trading-analyst system prompts and per-mode context builders), `store.js` (JSON settings file), `screen.js` (screenshot capture via `desktopCapturer`).
 
-Every "read" (manual scan or a watch tick) is a screenshot + your last few reads sent to the model, so it doesn't contradict itself tick to tick. See `CLAUDE.md` for the full architecture notes.
+Every read — a manual Scan or a Watch tick — is a fresh screenshot plus your last few reads sent back to the model, so it doesn't contradict itself tick to tick. Responses **stream** into the panel word-by-word.
 
-**Invisibility** is `setContentProtection` + `alwaysOnTop('screen-saver')` + `type: 'panel'` on macOS + `setHiddenInMissionControl`. Best-effort, not a guarantee — see the warning at the top.
+```
+main process ──┬─ overlay window (frameless, transparent, always-on-top, content-protected)
+               ├─ screenshot capture (desktopCapturer)
+               ├─ Watch loop (re-scan on a timer while active)
+               └─ LLM streaming (OpenAI / Anthropic / Gemini) ── fed the last few reads for context
+renderer ──────┴─ the glass UI + Settings + onboarding
+```
+
+**The invisibility** is a single Electron window flag: `setContentProtection(true)`, plus `alwaysOnTop('screen-saver')` and `setHiddenInMissionControl` on macOS. On macOS this sets `NSWindowSharingNone`, asking the window server to exclude barlume from screen-capture streams — the same mechanism DRM apps and Zoom's own toolbar use. On Windows it maps to `WDA_EXCLUDEFROMCAPTURE`, the equivalent for Desktop Duplication / Windows Graphics Capture (used by most screen-share and recording tools since Windows 10 2004). Neither is a GPU trick or a special overlay layer — and on both platforms, some capture tools can still see the window anyway, which is why it's best-effort (see the disclaimer at the top).
 
 ---
 
 ## Troubleshooting
 
-- **Nothing happens on Scan / Watch** — check Screen Recording permission is granted (macOS) and that you've added an API key with a valid model in Settings.
-- **"Add your ... API key" error** — the selected provider has no key set, or the model field is empty.
-- **Stuck on "Working"** — a request times out after 45s of no tokens and retries once; a genuine outage will surface as an error.
-- **barlume is visible in a screen share** — see the Zoom setting above; other apps should already exclude it.
+**"It says grant access, but I already granted it."**
+You probably granted an older build. Because the app is ad-hoc signed, a rebuild changes its identity and macOS stops honoring the old grant (the checkmark can linger). Toggle barlume **off and on** in System Settings → Screen Recording, or remove and re-add it.
+
+**Scan / Watch does nothing.**
+Check Screen Recording permission is granted (macOS) and that Settings shows a valid API key and model for your selected provider. barlume surfaces the specific problem instead of a raw error — e.g. an invalid key, a bad model name, a rate limit, or a network error each get their own plain-English message.
+
+**"Add your ... API key" error.**
+The selected provider has no key set, or the model field is empty — open Settings (`⌘` `,`) and fill both in.
+
+**barlume shows up in my Zoom share.**
+Set Zoom's **Screen capture mode** to *"Advanced capture with window filtering"* (see Step 3). And remember: on macOS 15.4+ this can still fail — it's best-effort.
+
+**"barlume is damaged and can't be opened."**
+Run `xattr -cr /Applications/barlume.app` in Terminal once (see Install → Option A).
+
+**Windows: "Windows protected your PC."**
+Click **More info** → **Run anyway**. This is SmartScreen flagging the app because it isn't code-signed (no paid certificate) — it happens once per build (see Install → Option A, Windows).
+
+**Windows: no screen-share picker appears / feature does nothing.**
+Some versions of Windows require enabling screen-capture access for the app under **Settings → Privacy & security → Screen capture / App permissions**. Also confirm your antivirus isn't silently blocking the unsigned `.exe`.
+
+---
 
 ## Privacy
 
-Screenshots go directly from your machine to whichever AI provider you configured, using your own API key. barlume has no backend of its own and doesn't collect anything. Settings (including API keys) are stored locally in a JSON file in your OS's app-data directory.
+- No accounts, no servers, no telemetry. barlume collects nothing.
+- Your API keys live in a local file (`barlume-data.json`) and are sent only to the provider you chose.
+- Screenshots are sent to your AI provider only when Scan or Watch runs, and are not stored by barlume beyond the current session's read history (kept in memory, cleared on quit).
+
+## Contributing
+
+Issues and PRs welcome. barlume is intentionally small and readable — `main.js` (app + capture + AI), `renderer/` (the UI), `src/` (providers, prompts, settings). No build step for the source (plain HTML/CSS/JS).
 
 ## Credits & license
 
-Forked from [shadow](https://github.com/rudrathegod/shadow). UNLICENSED — personal-use fork, not published.
+Forked from [shadow](https://github.com/rudrathegod/shadow) — itself an open-source study of how tools like Cluely work — and repointed from meeting/coding help at reading candlestick charts.
+
+**License: All Rights Reserved — see [LICENSE](LICENSE). No redistribution, modification, or rebranding without permission.**

@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run dist -- --publish never
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # convenience artifact only; a full Actions storage quota must not block the release attach step below
         with:
           name: barlume-mac
           path: dist/barlume-mac.zip
@@ -38,6 +39,7 @@ jobs:
       - run: npm ci
       - run: npm run dist:win -- --publish never
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # convenience artifact only; a full Actions storage quota must not block the release attach step below
         with:
           name: barlume-win
           path: dist/barlume-win.zip
